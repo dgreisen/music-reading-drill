@@ -191,6 +191,48 @@ body {
 .pool-note.current { border-color: var(--accent); color: var(--accent); }
 
 #vf-output svg { overflow: visible; }
+
+/* Help panel */
+.help-panel {
+  width: 100%; max-width: 520px; display: none;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 20px; margin-bottom: 8px;
+  font-size: 0.8rem; line-height: 1.55; color: var(--text);
+  max-height: 70vh; overflow-y: auto;
+}
+.help-panel::-webkit-scrollbar { width: 4px; }
+.help-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.help-panel h2 {
+  font-family: 'DM Serif Display', serif; font-size: 1.1rem;
+  color: #fff; margin-bottom: 8px;
+}
+.help-panel h3 {
+  font-size: 0.85rem; font-weight: 700; color: var(--accent);
+  margin-top: 14px; margin-bottom: 4px;
+}
+.help-panel p { margin-bottom: 8px; color: var(--text); }
+.help-panel .help-toc { margin-bottom: 12px; }
+.help-panel .help-toc a {
+  color: var(--accent); text-decoration: none; display: block;
+  padding: 2px 0; font-size: 0.75rem;
+}
+.help-panel .help-toc a:hover { text-decoration: underline; }
+.help-panel .help-blurb {
+  color: var(--text-dim); font-size: 0.75rem;
+  margin-bottom: 10px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.help-panel kbd {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 3px; padding: 1px 5px; font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem; color: var(--text);
+}
+.help-panel .help-tip {
+  background: var(--accent)10; border-left: 3px solid var(--accent);
+  padding: 6px 10px; border-radius: 0 4px 4px 0; margin: 8px 0;
+  font-size: 0.75rem; color: var(--text-dim);
+}
+
 </style>
 </head>
 <body>
@@ -203,6 +245,7 @@ body {
 <div class="mode-toggle">
   <button class="mode-btn active" id="mode-notes" onclick="setMode('notes')">Note Reading</button>
   <button class="mode-btn" id="mode-keysig" onclick="setMode('keysig')">Key Signatures</button>
+  <button class="mode-btn" id="mode-help" onclick="setMode('help')">Help</button>
 </div>
 
 <!-- Key signature selector -->
@@ -213,6 +256,55 @@ body {
     <button class="keysig-ctrl-btn" onclick="selectNoKeys()">None</button>
     <button class="keysig-ctrl-btn" onclick="selectCommonKeys()">Common</button>
   </div>
+</div>
+
+
+<!-- Help panel -->
+<div class="help-panel" id="help-panel">
+  <h2>Bass Clef Trainer</h2>
+  <p class="help-blurb">A practice tool for learning to read bass clef notation and identify key signatures. Works with a real piano (via microphone) or by clicking the on-screen keyboard.</p>
+
+  <div class="help-toc">
+    <a href="#help-getting-started">Getting Started</a>
+    <a href="#help-note-reading">Note Reading Mode</a>
+    <a href="#help-key-sigs">Key Signatures Mode</a>
+    <a href="#help-levels">Levels &amp; Progression</a>
+    <a href="#help-keys-selector">Key Signature Selector</a>
+    <a href="#help-mic">Microphone Setup</a>
+    <a href="#help-tips">Tips</a>
+  </div>
+
+  <h3 id="help-getting-started">Getting Started</h3>
+  <p>Press <kbd>Start</kbd> to begin. The app will request microphone access so it can hear your piano. If you don't have a piano or prefer not to use a mic, you can click the on-screen keyboard instead — everything works either way.</p>
+
+  <h3 id="help-note-reading">Note Reading Mode</h3>
+  <p>A note appears on the bass clef staff. Play that note on your piano (or click the on-screen key). If correct, you'll see a green flash and the note name briefly appears above the staff. If wrong, the note you played appears in red on the staff. After 3 wrong attempts, the correct answer is revealed in gold — play it to continue.</p>
+  <p>This mode uses the <strong>landmark method</strong>: you start by memorizing a few anchor notes (F3 on the fourth line, C4 just above the staff), then gradually expand outward. This builds real recognition rather than relying on mnemonics.</p>
+
+  <h3 id="help-key-sigs">Key Signatures Mode</h3>
+  <p>A key signature (sharps or flats) appears on the staff. Play the root note of that major key in any octave. For example, one sharp = G major, so play any G. The levels work through the circle of fifths, alternating between sharp and flat keys.</p>
+
+  <h3 id="help-levels">Levels &amp; Progression</h3>
+  <p>Both modes use a level system. The current level's notes (or keys) appear at the bottom of the screen. Green = learned, blue highlight = currently being asked.</p>
+  <p>A note/key is "learned" when you've answered it correctly several times with 80%+ accuracy. When every item in the level is learned, you automatically advance. All items must stay passing — if adding new items causes old ones to slip, you won't advance until they recover.</p>
+  <p>Use the <kbd>◀</kbd> <kbd>▶</kbd> arrows next to the level name to manually jump forward or back. Useful if you already know the basics and want to skip ahead.</p>
+
+  <h3 id="help-keys-selector">Key Signature Selector</h3>
+  <p>In Note Reading mode, a row of key signature buttons appears above the staff. Toggle keys on/off to control which key signatures your notes appear in. Default is C only (no sharps/flats). Add more keys to practice reading notes with different key signatures — e.g., turn on G major and notes on the F line will sometimes need to be played as F♯.</p>
+  <p>Use <kbd>All</kbd>, <kbd>None</kbd>, and <kbd>Common</kbd> to quickly set your selection. The selector is not shown in Key Signatures mode (that mode has its own level progression).</p>
+
+  <h3 id="help-mic">Microphone Setup</h3>
+  <p>The app uses your computer's microphone to detect which note you play. For best results:</p>
+  <p>• Place the mic near your piano (laptop mics work fine for acoustic pianos)</p>
+  <p>• Turn off noise suppression and echo cancellation (the app requests this automatically)</p>
+  <p>• Make sure your input volume is turned up in your OS sound settings</p>
+  <p>• Play notes clearly, one at a time — the detector needs a clean pitch</p>
+  <p>If the mic isn't working (you'll see a yellow warning), you can always fall back to clicking the on-screen keyboard. The app detects silent microphones and will let you know.</p>
+
+  <h3 id="help-tips">Tips</h3>
+  <div class="help-tip">Focus on the landmark notes first. Once F3 and C4 are automatic, everything else is "one step up/down from a landmark I know."</div>
+  <div class="help-tip">Short, frequent sessions (5–10 minutes) beat long, infrequent ones. The level system picks weak notes more often so your practice time is focused where it matters.</div>
+  <div class="help-tip">In key signature mode, remember: for sharps, the key is one semitone above the last sharp. For flats, the key is the second-to-last flat (except F, which has one flat).</div>
 </div>
 
 <!-- Level bar (note reading mode only) -->
@@ -233,7 +325,7 @@ body {
   <div id="vf-output"></div>
 </div>
 
-<div class="attempts-row" id="attempts-row">
+<div class="attempts-row" id="attempts-row" style="display:flex; justify-content:center;">
   <div class="attempt-dot"></div><div class="attempt-dot"></div><div class="attempt-dot"></div>
 </div>
 <div class="message" id="message">Press Start to begin</div>
@@ -452,14 +544,33 @@ var RELEASE_FRAMES = 10;
 // MODE SWITCHING
 // ═══════════════════════════════════════════
 function setMode(mode) {
-  gameMode = mode;
+  // Help mode doesn't change gameMode — it's an overlay
+  var isHelp = (mode === 'help');
+  if (!isHelp) gameMode = mode;
+
   document.getElementById('mode-notes').classList.toggle('active', mode === 'notes');
   document.getElementById('mode-keysig').classList.toggle('active', mode === 'keysig');
-  // Key sig selector only visible in notes mode
-  document.getElementById('keysig-selector').style.display = mode === 'notes' ? '' : 'none';
-  // Level bar and note pool visible in both modes
-  document.getElementById('level-bar').style.display = 'flex';
-  document.getElementById('note-pool').style.display = 'flex';
+  document.getElementById('mode-help').classList.toggle('active', mode === 'help');
+
+  // Help panel visibility
+  document.getElementById('help-panel').style.display = isHelp ? 'block' : 'none';
+
+  // Game UI visibility
+  var gameEls = ['keysig-selector','level-bar','staff-container','attempts-row',
+                 'message','mic-notice','start-btn','piano-container','stats-bar','note-pool'];
+  // Use a simpler approach: hide/show the game sections
+  document.getElementById('keysig-selector').style.display = (!isHelp && gameMode === 'notes') ? '' : 'none';
+  document.getElementById('level-bar').style.display = isHelp ? 'none' : 'flex';
+  document.getElementById('staff-container').style.display = isHelp ? 'none' : '';
+  document.getElementById('attempts-row').style.display = isHelp ? 'none' : '';
+  document.getElementById('message').style.display = isHelp ? 'none' : '';
+  document.querySelector('.controls').style.display = isHelp ? 'none' : '';
+  document.querySelector('.piano-container').style.display = isHelp ? 'none' : '';
+  document.querySelector('.stats-bar').style.display = isHelp ? 'none' : '';
+  document.getElementById('note-pool').style.display = isHelp ? 'none' : 'flex';
+  document.getElementById('mic-notice').style.display = isHelp ? 'none' : (document.getElementById('mic-notice').dataset.shown === '1' ? '' : 'none');
+
+  if (isHelp) return;
 
   if (isSessionActive) {
     stats = { correct: 0, wrong: 0, streak: 0, best: 0 };
@@ -1124,6 +1235,7 @@ function checkMicSilent() {
   rms = Math.sqrt(rms / buf.length);
   if (rms < 0.0001) {
     document.getElementById('mic-notice').style.display = '';
+    document.getElementById('mic-notice').dataset.shown = '1';
     document.getElementById('mic-notice').textContent = '⚠ Mic detected but no audio signal — click piano keys instead';
   }
 }
@@ -1162,6 +1274,7 @@ async function startSession() {
     }, 500);
   } else {
     document.getElementById('mic-notice').style.display = '';
+    document.getElementById('mic-notice').dataset.shown = '1';
     setMessage('No mic — click the piano keys to play!', 'reveal');
     setTimeout(function() {
       if (gameMode === 'notes') presentNote();
