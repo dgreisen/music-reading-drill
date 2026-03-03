@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bass Clef Trainer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0e13; --surface: #14171f; --surface2: #1c2029; --border: #262a36;
+  --text: #d4d4d8; --text-dim: #6b7080; --accent: #6d8cff;
+  --green: #34d399; --green-dim: #34d39940;
+  --red: #f87171; --red-dim: #f8717140;
+  --gold: #fbbf24; --gold-dim: #fbbf2440;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text);
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+  padding: 10px 12px; overflow-x: hidden;
+}
+.header { text-align: center; margin-bottom: 6px; }
+.header h1 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; color: #fff; letter-spacing: -0.02em; }
+
+/* Mode toggle */
+.mode-toggle {
+  display: flex; gap: 0; margin-bottom: 8px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+}
+.mode-btn {
+  font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 600;
+  padding: 6px 16px; border: none; cursor: pointer;
+  background: transparent; color: var(--text-dim); transition: all 0.15s;
+}
+.mode-btn.active { background: var(--accent); color: #fff; }
+.mode-btn:hover:not(.active) { background: var(--surface2); }
+
+/* Key signature selector */
+.keysig-selector {
+  width: 100%; max-width: 520px; margin-bottom: 6px;
+}
+.keysig-row {
+  display: flex; gap: 2px; justify-content: center; flex-wrap: wrap;
+}
+.keysig-chip {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.55rem;
+  padding: 2px 5px; border-radius: 3px; cursor: pointer; user-select: none;
+  background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border);
+  transition: all 0.12s; white-space: nowrap;
+}
+.keysig-chip:hover { border-color: var(--text-dim); }
+.keysig-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.keysig-controls {
+  display: flex; gap: 6px; justify-content: center; margin-top: 3px;
+}
+.keysig-ctrl-btn {
+  font-family: 'DM Sans', sans-serif; font-size: 0.6rem;
+  padding: 1px 8px; border-radius: 3px; cursor: pointer; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text-dim);
+}
+.keysig-ctrl-btn:hover { border-color: var(--text-dim); color: var(--text); }
+
+/* Level bar */
+.level-bar {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px;
+  margin-bottom: 6px; width: 100%; max-width: 520px;
+}
+.level-label { font-size: 0.6rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+.level-name { font-weight: 700; color: var(--accent); font-size: 0.8rem; }
+.level-notes { font-size: 0.7rem; color: var(--text-dim); margin-left: auto; }
+.level-arrow {
+  font-size: 1rem; cursor: pointer; color: var(--text-dim); user-select: none;
+  padding: 0 4px; transition: color 0.15s; line-height: 1;
+}
+.level-arrow:hover { color: var(--accent); }
+.level-arrow.disabled { opacity: 0.2; pointer-events: none; }
+
+/* Staff area */
+.staff-container {
+  width: 100%; max-width: 520px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px;
+  margin-bottom: 6px; min-height: 130px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.feedback-overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  border-radius: 10px; pointer-events: none; opacity: 0; transition: opacity 0.15s;
+}
+.feedback-overlay.correct { background: var(--green-dim); opacity: 1; }
+.feedback-overlay.wrong { background: var(--red-dim); opacity: 1; }
+.feedback-overlay.reveal { background: var(--gold-dim); opacity: 1; }
+
+/* Note name flash */
+.note-flash {
+  position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+  font-family: 'DM Serif Display', serif; font-size: 1.6rem; font-weight: 700;
+  color: var(--green); pointer-events: none; opacity: 0;
+  transition: opacity 0.1s;
+  text-shadow: 0 0 12px var(--green-dim);
+  z-index: 5;
+}
+.note-flash.show { opacity: 1; }
+
+.attempts-row { display: flex; gap: 6px; margin-bottom: 4px; justify-content: center; }
+.attempt-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--surface2); border: 1px solid var(--border);
+}
+.attempt-dot.used { background: var(--red); border-color: var(--red); }
+
+.message {
+  text-align: center; font-size: 0.8rem; color: var(--text-dim);
+  min-height: 1.2em; margin-bottom: 4px;
+}
+.message.correct { color: var(--green); font-weight: 600; }
+.message.wrong { color: var(--red); }
+.message.reveal { color: var(--gold); }
+
+.mic-notice {
+  text-align: center; font-size: 0.7rem; color: var(--gold); margin-bottom: 4px;
+  padding: 4px 10px; background: #fbbf2415; border-radius: 6px;
+  max-width: 520px; width: 100%; display: none;
+}
+
+.controls { margin-bottom: 6px; display: flex; gap: 8px; }
+.btn {
+  font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 0.8rem;
+  border: none; border-radius: 8px; padding: 7px 20px; cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #5a7aee; }
+
+.piano-container { width: 100%; max-width: 520px; overflow-x: auto; margin-bottom: 6px; }
+.piano { position: relative; height: 90px; min-width: 460px; }
+.pw {
+  background: #2a2d3a; border: 1px solid var(--bg);
+  border-radius: 0 0 5px 5px; z-index: 1;
+  transition: background 0.12s, box-shadow 0.12s;
+  cursor: pointer; user-select: none;
+}
+.pw:hover { background: #353849; }
+.pw.correct { background: var(--green); box-shadow: 0 0 10px var(--green-dim); }
+.pw.wrong { background: var(--red); box-shadow: 0 0 10px var(--red-dim); }
+.pw.reveal { background: var(--gold); box-shadow: 0 0 10px var(--gold-dim); }
+.pw .plabel {
+  position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
+  font-size: 0.42rem; color: #444; pointer-events: none; white-space: nowrap;
+  font-family: 'JetBrains Mono', monospace;
+}
+.pw.correct .plabel, .pw.wrong .plabel, .pw.reveal .plabel { color: var(--bg); font-weight: 600; }
+.pb {
+  height: 54%; background: #18191f; border: 1px solid #000;
+  border-radius: 0 0 4px 4px; position: absolute; z-index: 2;
+  transition: background 0.12s, box-shadow 0.12s;
+  cursor: pointer; user-select: none;
+}
+.pb:hover { background: #2a2b33; }
+.pb.correct { background: #059669; }
+.pb.wrong { background: #dc2626; }
+.pb.reveal { background: #d97706; }
+
+.stats-bar {
+  display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+  width: 100%; max-width: 520px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 12px; margin-bottom: 6px;
+}
+.stat { text-align: center; }
+.stat-val { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 700; }
+.stat-val.green { color: var(--green); }
+.stat-val.red { color: var(--red); }
+.stat-val.accent { color: var(--accent); }
+.stat-label { font-size: 0.55rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+
+.note-pool {
+  width: 100%; max-width: 520px;
+  display: flex; flex-wrap: wrap; gap: 3px; justify-content: center;
+}
+.pool-note {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+  padding: 2px 5px; border-radius: 3px;
+  background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border);
+}
+.pool-note.learned { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+.pool-note.current { border-color: var(--accent); color: var(--accent); }
+
+#vf-output svg { overflow: visible; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Bass Clef Trainer</h1>
+</div>
+
+<!-- Mode toggle -->
+<div class="mode-toggle">
+  <button class="mode-btn active" id="mode-notes" onclick="setMode('notes')">Note Reading</button>
+  <button class="mode-btn" id="mode-keysig" onclick="setMode('keysig')">Key Signatures</button>
+</div>
+
+<!-- Key signature selector -->
+<div class="keysig-selector" id="keysig-selector">
+  <div class="keysig-row" id="keysig-row"></div>
+  <div class="keysig-controls">
+    <button class="keysig-ctrl-btn" onclick="selectAllKeys()">All</button>
+    <button class="keysig-ctrl-btn" onclick="selectNoKeys()">None</button>
+    <button class="keysig-ctrl-btn" onclick="selectCommonKeys()">Common</button>
+  </div>
+</div>
+
+<!-- Level bar (note reading mode only) -->
+<div class="level-bar" id="level-bar">
+  <span class="level-arrow" id="level-prev" onclick="changeLevel(-1)">◀</span>
+  <div>
+    <div class="level-label">Level</div>
+    <div class="level-name" id="level-name">—</div>
+  </div>
+  <span class="level-arrow" id="level-next" onclick="changeLevel(1)">▶</span>
+  <div class="level-notes" id="level-notes"></div>
+</div>
+
+<!-- Staff -->
+<div class="staff-container" id="staff-container">
+  <div class="feedback-overlay" id="feedback-overlay"></div>
+  <div class="note-flash" id="note-flash"></div>
+  <div id="vf-output"></div>
+</div>
+
+<div class="attempts-row" id="attempts-row">
+  <div class="attempt-dot"></div><div class="attempt-dot"></div><div class="attempt-dot"></div>
+</div>
+<div class="message" id="message">Press Start to begin</div>
+<div class="mic-notice" id="mic-notice">⚠ No microphone available — use the piano keyboard</div>
+
+<div class="controls">
+  <button class="btn btn-primary" id="start-btn" onclick="startSession()">Start</button>
+</div>
+
+<div class="piano-container">
+  <div class="piano" id="piano"></div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-val green" id="stat-correct">0</div><div class="stat-label">Correct</div></div>
+  <div class="stat"><div class="stat-val red" id="stat-wrong">0</div><div class="stat-label">Wrong</div></div>
+  <div class="stat"><div class="stat-val accent" id="stat-accuracy">—</div><div class="stat-label">Accuracy</div></div>
+  <div class="stat"><div class="stat-val accent" id="stat-streak">0</div><div class="stat-label">Streak</div></div>
+  <div class="stat"><div class="stat-val accent" id="stat-best">0</div><div class="stat-label">Best</div></div>
+</div>
+
+<div class="note-pool" id="note-pool"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+<script>
+if (typeof Vex === "undefined") {
+  document.getElementById("vf-output").textContent = "ERROR: VexFlow failed to load.";
+}
+</script>
+<script>
+var VF = Vex.Flow;
+
+// ═══════════════════════════════════════════
+// KEY SIGNATURE DATA
+// ═══════════════════════════════════════════
+// Circle of fifths order, flats left, sharps right
+var ALL_KEYS = [
+  { name: 'Cb', label: 'C♭', sharps: 0, flats: 7, vex: 'Cb', root: 11, common: false },
+  { name: 'Gb', label: 'G♭', sharps: 0, flats: 6, vex: 'Gb', root: 6,  common: false },
+  { name: 'Db', label: 'D♭', sharps: 0, flats: 5, vex: 'Db', root: 1,  common: true  },
+  { name: 'Ab', label: 'A♭', sharps: 0, flats: 4, vex: 'Ab', root: 8,  common: true  },
+  { name: 'Eb', label: 'E♭', sharps: 0, flats: 3, vex: 'Eb', root: 3,  common: true  },
+  { name: 'Bb', label: 'B♭', sharps: 0, flats: 2, vex: 'Bb', root: 10, common: true  },
+  { name: 'F',  label: 'F',   sharps: 0, flats: 1, vex: 'F',  root: 5,  common: true  },
+  { name: 'C',  label: 'C',   sharps: 0, flats: 0, vex: 'C',  root: 0,  common: true  },
+  { name: 'G',  label: 'G',   sharps: 1, flats: 0, vex: 'G',  root: 7,  common: true  },
+  { name: 'D',  label: 'D',   sharps: 2, flats: 0, vex: 'D',  root: 2,  common: true  },
+  { name: 'A',  label: 'A',   sharps: 3, flats: 0, vex: 'A',  root: 9,  common: true  },
+  { name: 'E',  label: 'E',   sharps: 4, flats: 0, vex: 'E',  root: 4,  common: true  },
+  { name: 'B',  label: 'B',   sharps: 5, flats: 0, vex: 'B',  root: 11, common: true  },
+  { name: 'F#', label: 'F♯',  sharps: 6, flats: 0, vex: 'F#', root: 6,  common: false },
+  { name: 'C#', label: 'C♯',  sharps: 7, flats: 0, vex: 'C#', root: 0,  common: false },
+];
+
+// Sharps/flats applied by each key signature
+var SHARP_ORDER = ['F','C','G','D','A','E','B']; // notes that get sharped
+var FLAT_ORDER  = ['B','E','A','D','G','C','F']; // notes that get flatted
+
+function getKeyAlterations(keyObj) {
+  // Returns a set of note letters that are altered in this key
+  var altered = {};
+  if (keyObj.sharps > 0) {
+    for (var i = 0; i < keyObj.sharps; i++) altered[SHARP_ORDER[i]] = '#';
+  }
+  if (keyObj.flats > 0) {
+    for (var i = 0; i < keyObj.flats; i++) altered[FLAT_ORDER[i]] = 'b';
+  }
+  return altered;
+}
+
+// Selected keys
+var selectedKeys = {};
+
+function buildKeySigSelector() {
+  var row = document.getElementById('keysig-row');
+  row.innerHTML = '';
+  ALL_KEYS.forEach(function(k) {
+    var chip = document.createElement('span');
+    chip.className = 'keysig-chip' + (selectedKeys[k.name] ? ' active' : '');
+    chip.textContent = k.label;
+    chip.onclick = function() {
+      selectedKeys[k.name] = !selectedKeys[k.name];
+      chip.classList.toggle('active');
+    };
+    chip.dataset.key = k.name;
+    row.appendChild(chip);
+  });
+}
+
+function selectAllKeys() {
+  ALL_KEYS.forEach(function(k) { selectedKeys[k.name] = true; });
+  refreshKeySigChips();
+}
+function selectNoKeys() {
+  ALL_KEYS.forEach(function(k) { selectedKeys[k.name] = false; });
+  refreshKeySigChips();
+}
+function selectCommonKeys() {
+  ALL_KEYS.forEach(function(k) { selectedKeys[k.name] = k.common; });
+  refreshKeySigChips();
+}
+function refreshKeySigChips() {
+  document.querySelectorAll('.keysig-chip').forEach(function(c) {
+    c.classList.toggle('active', !!selectedKeys[c.dataset.key]);
+  });
+}
+function getSelectedKeys() {
+  return ALL_KEYS.filter(function(k) { return selectedKeys[k.name]; });
+}
+
+// ═══════════════════════════════════════════
+// NOTE READING LEVELS
+// ═══════════════════════════════════════════
+var LEVELS = [
+  { name: 'Two Landmarks',  notes: ['F3','C4'], promote: 5 },
+  { name: 'Four Anchors',   notes: ['F3','C4','C3','F2'], promote: 5 },
+  { name: 'Around F3',      notes: ['F3','C4','C3','F2','E3','G3'], promote: 4 },
+  { name: 'Around C4',      notes: ['F3','C4','C3','F2','E3','G3','B3','D4'], promote: 4 },
+  { name: 'Around C3',      notes: ['F3','C4','C3','F2','E3','G3','B3','D4','B2','D3'], promote: 4 },
+  { name: 'Fill the Staff',
+    notes: ['F2','G2','A2','B2','C3','D3','E3','F3','G3','A3','B3','C4','D4'], promote: 3 },
+  { name: 'Ledger Lines',
+    notes: ['C2','D2','E2','F2','G2','A2','B2','C3','D3','E3','F3','G3','A3','B3','C4','D4','E4'], promote: 3 },
+];
+
+
+// ═══════════════════════════════════════════
+// KEY SIGNATURE LEVELS (circle of fifths)
+// ═══════════════════════════════════════════
+var KEY_SIG_LEVELS = [
+  { name: 'C and G',          keys: ['C','G'],                                         promote: 4 },
+  { name: 'Add F',            keys: ['C','G','F'],                                     promote: 4 },
+  { name: 'Add D',            keys: ['C','G','F','D'],                                 promote: 4 },
+  { name: 'Add B♭',           keys: ['C','G','F','D','Bb'],                            promote: 3 },
+  { name: 'Add A',            keys: ['C','G','F','D','Bb','A'],                        promote: 3 },
+  { name: 'Add E♭',           keys: ['C','G','F','D','Bb','A','Eb'],                   promote: 3 },
+  { name: 'Add E and A♭',     keys: ['C','G','F','D','Bb','A','Eb','E','Ab'],          promote: 3 },
+  { name: 'Add B and D♭',     keys: ['C','G','F','D','Bb','A','Eb','E','Ab','B','Db'], promote: 3 },
+  { name: 'Full Circle',      keys: ['C','G','F','D','Bb','A','Eb','E','Ab','B','Db','F#','Gb','C#','Cb'], promote: 3 },
+];
+var keySigLevel = 0;
+
+// ═══════════════════════════════════════════
+// NOTE UTILS
+// ═══════════════════════════════════════════
+var NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+var ENHARMONIC_TO_SHARP = { 'Db':'C#','Eb':'D#','Fb':'E','Gb':'F#','Ab':'G#','Bb':'A#','Cb':'B' };
+
+function noteToMidi(noteStr) {
+  var m = noteStr.match(/^([A-G])([#b]?)(\d+)$/);
+  if (!m) return -1;
+  var name = m[1] + m[2], oct = parseInt(m[3]);
+  if (m[2] === 'b' && ENHARMONIC_TO_SHARP[name]) name = ENHARMONIC_TO_SHARP[name];
+  var idx = NOTE_NAMES.indexOf(name);
+  if (idx === -1) idx = NOTE_NAMES.indexOf(m[1]);
+  if (idx === -1) return -1;
+  return (oct + 1) * 12 + idx;
+}
+
+function midiToNoteName(midi) {
+  return NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
+}
+
+// Apply key signature to a natural note: e.g. 'F3' in G major -> 'F#3'
+function applyKeySig(noteStr, keyObj) {
+  if (!keyObj || keyObj.name === 'C') return noteStr;
+  var m = noteStr.match(/^([A-G])(\d+)$/);
+  if (!m) return noteStr; // already has accidental, leave alone
+  var letter = m[1], oct = m[2];
+  var alts = getKeyAlterations(keyObj);
+  if (alts[letter]) return letter + alts[letter] + oct;
+  return noteStr;
+}
+
+// Get display name for a note (just letter + accidental, no octave)
+function noteDisplayLetter(noteStr) {
+  var m = noteStr.match(/^([A-G])([#b]?)(\d+)$/);
+  if (!m) return noteStr;
+  var letter = m[1], acc = m[2];
+  if (acc === '#') return letter + '♯';
+  if (acc === 'b') return letter + '♭';
+  return letter;
+}
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+var gameMode = 'notes'; // 'notes' or 'keysig'
+var currentLevel = 0;
+var currentTarget = null;     // note string (notes mode) or key name (keysig mode)
+var currentTargetMidi = -1;   // exact midi (notes) or pitch class (keysig)
+var currentKeySig = null;     // key object for current question
+var attempts = 0;
+var maxAttempts = 3;
+var isRevealing = false;
+var isSessionActive = false;
+var acceptingInput = false;
+
+var stats = { correct: 0, wrong: 0, streak: 0, best: 0 };
+var noteStats = {}; // per-note or per-key stats
+
+// Audio
+var audioContext, analyser, mediaStream, source;
+var isListening = false;
+var animFrameId;
+var NOISE_FLOOR = 0.003;
+var CONFIDENCE_THRESHOLD = 0.80;
+var MIN_FREQ = 55, MAX_FREQ = 1200;
+var currentDetection = null;
+var confirmedMidi = -1;
+var CONFIRM_FRAMES = 2;
+var silenceFrames = 0;
+var RELEASE_FRAMES = 10;
+
+// ═══════════════════════════════════════════
+// MODE SWITCHING
+// ═══════════════════════════════════════════
+function setMode(mode) {
+  gameMode = mode;
+  document.getElementById('mode-notes').classList.toggle('active', mode === 'notes');
+  document.getElementById('mode-keysig').classList.toggle('active', mode === 'keysig');
+  // Key sig selector only visible in notes mode
+  document.getElementById('keysig-selector').style.display = mode === 'notes' ? '' : 'none';
+  // Level bar and note pool visible in both modes
+  document.getElementById('level-bar').style.display = 'flex';
+  document.getElementById('note-pool').style.display = 'flex';
+
+  if (isSessionActive) {
+    stats = { correct: 0, wrong: 0, streak: 0, best: 0 };
+    noteStats = {};
+    updateStats();
+    if (mode === 'notes') {
+      updateLevelDisplay();
+      presentNote();
+    } else {
+      updateKeySigLevelDisplay();
+      presentKeySig();
+    }
+  } else {
+    if (mode === 'notes') updateLevelDisplay();
+    else updateKeySigLevelDisplay();
+  }
+}
+
+// ═══════════════════════════════════════════
+// PIANO (C2 - E4)
+// ═══════════════════════════════════════════
+function buildPiano() {
+  var kb = document.getElementById('piano');
+  kb.innerHTML = '';
+  var startNote = 36, endNote = 64;
+  var whiteNotes = [], blackNotes = [];
+  for (var n = startNote; n <= endNote; n++) {
+    if (NOTE_NAMES[n % 12].includes('#')) blackNotes.push(n);
+    else whiteNotes.push(n);
+  }
+  var totalWhite = whiteNotes.length;
+  var whiteW = 100 / totalWhite;
+
+  whiteNotes.forEach(function(n, i) {
+    var key = document.createElement('div');
+    key.className = 'pw'; key.dataset.midi = n;
+    key.style.position = 'absolute';
+    key.style.left = (i * whiteW) + '%';
+    key.style.width = whiteW + '%';
+    key.style.top = '0'; key.style.bottom = '0';
+    var oct = Math.floor(n / 12) - 1;
+    if (NOTE_NAMES[n % 12] === 'C') key.innerHTML = '<span class="plabel">C' + oct + '</span>';
+    key.addEventListener('click', function() { onPianoKeyClick(n); });
+    kb.appendChild(key);
+  });
+
+  var blackW = whiteW * 0.58;
+  blackNotes.forEach(function(n) {
+    var wi = whiteNotes.indexOf(n - 1);
+    if (wi < 0) return;
+    var key = document.createElement('div');
+    key.className = 'pb'; key.dataset.midi = n;
+    var center = (wi + 1) * whiteW;
+    key.style.left = (center - blackW / 2) + '%';
+    key.style.width = blackW + '%';
+    key.addEventListener('click', function(e) { e.stopPropagation(); onPianoKeyClick(n); });
+    kb.appendChild(key);
+  });
+}
+buildPiano();
+
+function clearPianoHighlights() {
+  document.querySelectorAll('.pw,.pb').forEach(function(k) {
+    k.classList.remove('correct','wrong','reveal');
+  });
+}
+function highlightPianoKey(midi, cls) {
+  // For keysig mode, highlight all octaves of the pitch class
+  var k = document.querySelector('[data-midi="' + midi + '"]');
+  if (k) k.classList.add(cls);
+}
+function highlightAllOctaves(pitchClass, cls) {
+  document.querySelectorAll('[data-midi]').forEach(function(k) {
+    if (parseInt(k.dataset.midi) % 12 === pitchClass) k.classList.add(cls);
+  });
+}
+
+// ═══════════════════════════════════════════
+// VEXFLOW RENDERING
+// ═══════════════════════════════════════════
+function recolorStaffSVG() {
+  var svg = document.querySelector('#vf-output svg');
+  if (!svg) return;
+  var C = '#666';
+  svg.querySelectorAll('*').forEach(function(el) {
+    var sf = el.style && el.style.fill;
+    var ss = el.style && el.style.stroke;
+    var hasFill = sf && sf !== '' && sf !== 'none' && sf !== 'black' && sf !== '#000000' && sf !== 'rgb(0, 0, 0)';
+    var hasStroke = ss && ss !== '' && ss !== 'none' && ss !== 'black' && ss !== '#000000' && ss !== 'rgb(0, 0, 0)';
+    if (!hasFill) el.style.fill = C;
+    if (!hasStroke) el.style.stroke = C;
+  });
+}
+
+function renderStaff(noteStr, color, keySigObj) {
+  var out = document.getElementById('vf-output');
+  out.innerHTML = '';
+  try {
+    var renderer = new VF.Renderer(out, VF.Renderer.Backends.SVG);
+    renderer.resize(360, 120);
+    var ctx = renderer.getContext();
+    var stave = new VF.Stave(10, 10, 330);
+    stave.addClef('bass');
+    if (keySigObj && keySigObj.name !== 'C') {
+      stave.addKeySignature(keySigObj.vex);
+    }
+    stave.setContext(ctx).draw();
+
+    if (!noteStr) { recolorStaffSVG(); return; }
+
+    var m = noteStr.match(/^([A-G])([#b]?)(\d+)$/);
+    if (!m) { recolorStaffSVG(); return; }
+
+    // Determine if we need to show an accidental
+    var letter = m[1], acc = m[2], oct = m[3];
+    var vexKey = letter.toLowerCase() + acc + '/' + oct;
+    var sn = new VF.StaveNote({ clef: 'bass', keys: [vexKey], duration: 'w' });
+
+    // Only show accidental if it's NOT already in the key signature
+    var showAcc = false;
+    if (acc && keySigObj) {
+      var alts = getKeyAlterations(keySigObj);
+      if (alts[letter] !== acc) showAcc = true; // different from key sig, show it
+    } else if (acc && !keySigObj) {
+      showAcc = true; // no key sig, must show accidental
+    }
+    // In C major, always show accidentals
+    if (acc && (!keySigObj || keySigObj.name === 'C')) showAcc = true;
+
+    if (showAcc) {
+      if (acc === '#') sn.addModifier(new VF.Accidental('#'));
+      if (acc === 'b') sn.addModifier(new VF.Accidental('b'));
+    }
+
+    var c = color || '#e0e0e0';
+    sn.setStyle({ fillStyle: c, strokeStyle: c });
+
+    var voice = new VF.Voice({ num_beats: 4, beat_value: 4 });
+    voice.addTickables([sn]);
+    new VF.Formatter().joinVoices([voice]).format([voice], 200);
+    voice.draw(ctx, stave);
+    recolorStaffSVG();
+  } catch(e) {
+    console.error('VexFlow error:', e);
+    out.textContent = 'Render error: ' + e.message;
+  }
+}
+
+function renderKeySigOnly(keySigObj, color) {
+  var out = document.getElementById('vf-output');
+  out.innerHTML = '';
+  try {
+    var renderer = new VF.Renderer(out, VF.Renderer.Backends.SVG);
+    renderer.resize(360, 120);
+    var ctx = renderer.getContext();
+    var stave = new VF.Stave(10, 10, 330);
+    stave.addClef('bass');
+    if (keySigObj && keySigObj.name !== 'C') {
+      stave.addKeySignature(keySigObj.vex);
+    }
+    stave.setContext(ctx).draw();
+    recolorStaffSVG();
+
+    // If C major (no accidentals), add a text hint
+    if (keySigObj && keySigObj.name === 'C') {
+      var svg = out.querySelector('svg');
+      if (svg) {
+        var txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', '200');
+        txt.setAttribute('y', '60');
+        txt.setAttribute('text-anchor', 'middle');
+        txt.style.fill = color || '#888';
+        txt.style.stroke = 'none';
+        txt.style.fontSize = '14px';
+        txt.style.fontFamily = 'DM Sans, sans-serif';
+        txt.textContent = '(no sharps or flats)';
+        svg.appendChild(txt);
+      }
+    }
+  } catch(e) {
+    console.error('VexFlow keysig error:', e);
+    out.textContent = 'Render error: ' + e.message;
+  }
+}
+
+function renderStaffWithWrong(targetNote, wrongNote, keySigObj) {
+  var out = document.getElementById('vf-output');
+  out.innerHTML = '';
+  try {
+    var renderer = new VF.Renderer(out, VF.Renderer.Backends.SVG);
+    renderer.resize(360, 120);
+    var ctx = renderer.getContext();
+    var stave = new VF.Stave(10, 10, 330);
+    stave.addClef('bass');
+    if (keySigObj && keySigObj.name !== 'C') {
+      stave.addKeySignature(keySigObj.vex);
+    }
+    stave.setContext(ctx).draw();
+
+    var tm = targetNote.match(/^([A-G])([#b]?)(\d+)$/);
+    var tKey = tm[1].toLowerCase() + tm[2] + '/' + tm[3];
+    var tNote = new VF.StaveNote({ clef: 'bass', keys: [tKey], duration: 'w' });
+    if (tm[2] === '#') tNote.addModifier(new VF.Accidental('#'));
+    if (tm[2] === 'b') tNote.addModifier(new VF.Accidental('b'));
+    tNote.setStyle({ fillStyle: '#e0e0e0', strokeStyle: '#e0e0e0' });
+
+    var wm = wrongNote.match(/^([A-G])([#b]?)(\d+)$/);
+    if (!wm) { renderStaff(targetNote, null, keySigObj); return; }
+    var wKey = wm[1].toLowerCase() + wm[2] + '/' + wm[3];
+    var wNote = new VF.StaveNote({ clef: 'bass', keys: [wKey], duration: 'w' });
+    if (wm[2] === '#') wNote.addModifier(new VF.Accidental('#'));
+    if (wm[2] === 'b') wNote.addModifier(new VF.Accidental('b'));
+    wNote.setStyle({ fillStyle: '#f87171', strokeStyle: '#f87171' });
+
+    var v1 = new VF.Voice({ num_beats: 4, beat_value: 4 });
+    v1.addTickables([tNote]);
+    var v2 = new VF.Voice({ num_beats: 4, beat_value: 4 });
+    v2.addTickables([wNote]);
+    new VF.Formatter().joinVoices([v1]).joinVoices([v2]).format([v1, v2], 200);
+    v1.draw(ctx, stave);
+    v2.draw(ctx, stave);
+    recolorStaffSVG();
+  } catch(e) {
+    renderStaff(targetNote, null, keySigObj);
+  }
+}
+
+// ═══════════════════════════════════════════
+// NOTE FLASH
+// ═══════════════════════════════════════════
+function flashNoteName(name) {
+  var el = document.getElementById('note-flash');
+  el.textContent = name;
+  el.classList.add('show');
+  setTimeout(function() { el.classList.remove('show'); }, 400);
+}
+
+// ═══════════════════════════════════════════
+// LEVEL MANAGEMENT (Note Reading)
+// ═══════════════════════════════════════════
+function updateLevelDisplay() {
+  var lv = LEVELS[currentLevel];
+  document.getElementById('level-name').textContent = (currentLevel + 1) + '. ' + lv.name;
+  document.getElementById('level-notes').textContent = lv.notes.length + ' notes';
+  document.getElementById('level-prev').classList.toggle('disabled', currentLevel <= 0);
+  document.getElementById('level-next').classList.toggle('disabled', currentLevel >= LEVELS.length - 1);
+  updateNotePool();
+}
+
+function changeLevel(delta) {
+  if (gameMode === 'notes') {
+    var newLevel = currentLevel + delta;
+    if (newLevel < 0 || newLevel >= LEVELS.length) return;
+    currentLevel = newLevel;
+    updateLevelDisplay();
+    if (isSessionActive) presentNote();
+  } else {
+    var newLevel = keySigLevel + delta;
+    if (newLevel < 0 || newLevel >= KEY_SIG_LEVELS.length) return;
+    keySigLevel = newLevel;
+    updateKeySigLevelDisplay();
+    if (isSessionActive) presentKeySig();
+  }
+}
+
+function updateKeySigLevelDisplay() {
+  var lv = KEY_SIG_LEVELS[keySigLevel];
+  document.getElementById('level-name').textContent = (keySigLevel + 1) + '. ' + lv.name;
+  document.getElementById('level-notes').textContent = lv.keys.length + ' keys';
+  document.getElementById('level-prev').classList.toggle('disabled', keySigLevel <= 0);
+  document.getElementById('level-next').classList.toggle('disabled', keySigLevel >= KEY_SIG_LEVELS.length - 1);
+  updateKeySigPool();
+}
+
+function updateKeySigPool() {
+  var pool = document.getElementById('note-pool');
+  pool.innerHTML = '';
+  var lv = KEY_SIG_LEVELS[keySigLevel];
+  lv.keys.forEach(function(kName) {
+    var el = document.createElement('span');
+    el.className = 'pool-note';
+    var keyObj = ALL_KEYS.find(function(k) { return k.name === kName; });
+    var s = noteStats[kName];
+    if (s && s.correct >= lv.promote && (s.correct / Math.max(1, s.attempts)) >= 0.8) el.classList.add('learned');
+    if (currentKeySig && kName === currentKeySig.name) el.classList.add('current');
+    el.textContent = keyObj ? keyObj.label : kName;
+    pool.appendChild(el);
+  });
+}
+
+function checkKeySigLevelUp() {
+  var lv = KEY_SIG_LEVELS[keySigLevel];
+  if (keySigLevel >= KEY_SIG_LEVELS.length - 1) return;
+  var allLearned = lv.keys.every(function(kName) {
+    var s = noteStats[kName];
+    return s && s.correct >= lv.promote && (s.correct / Math.max(1, s.attempts)) >= 0.8;
+  });
+  if (allLearned) {
+    keySigLevel++;
+    updateKeySigLevelDisplay();
+    setMessage('Level up! ' + KEY_SIG_LEVELS[keySigLevel].name, 'correct');
+  }
+}
+
+function updateNotePool() {
+  var pool = document.getElementById('note-pool');
+  pool.innerHTML = '';
+  var lv = LEVELS[currentLevel];
+  lv.notes.forEach(function(n) {
+    var el = document.createElement('span');
+    el.className = 'pool-note';
+    var s = noteStats[n];
+    if (s && s.correct >= lv.promote && (s.correct / Math.max(1, s.attempts)) >= 0.8) el.classList.add('learned');
+    if (n === currentTarget) el.classList.add('current');
+    el.textContent = n;
+    pool.appendChild(el);
+  });
+}
+
+function checkLevelUp() {
+  var lv = LEVELS[currentLevel];
+  if (currentLevel >= LEVELS.length - 1) return;
+  var allLearned = lv.notes.every(function(n) {
+    var s = noteStats[n];
+    return s && s.correct >= lv.promote && (s.correct / Math.max(1, s.attempts)) >= 0.8;
+  });
+  if (allLearned) {
+    currentLevel++;
+    updateLevelDisplay();
+    setMessage('Level up! ' + LEVELS[currentLevel].name, 'correct');
+  }
+}
+
+function pickNextNote() {
+  var lv = LEVELS[currentLevel];
+  var pool = lv.notes;
+  var weighted = [];
+  pool.forEach(function(n) {
+    var s = noteStats[n];
+    var isWeak = !s || s.correct < lv.promote || (s.correct / Math.max(1, s.attempts)) < 0.8;
+    for (var w = 0; w < (isWeak ? 3 : 1); w++) weighted.push(n);
+  });
+  var choices = weighted.filter(function(n) { return n !== currentTarget; });
+  if (choices.length === 0) choices = weighted;
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+
+function pickRandomKeySig() {
+  var keys = getSelectedKeys();
+  if (keys.length === 0) return ALL_KEYS[7]; // C
+  return keys[Math.floor(Math.random() * keys.length)];
+}
+
+// ═══════════════════════════════════════════
+// COMMON GAME LOOP
+// ═══════════════════════════════════════════
+function setMessage(txt, cls) {
+  var el = document.getElementById('message');
+  el.textContent = txt;
+  el.className = 'message' + (cls ? ' ' + cls : '');
+}
+
+function updateAttempts() {
+  document.querySelectorAll('.attempt-dot').forEach(function(d, i) {
+    d.className = 'attempt-dot' + (i < attempts ? ' used' : '');
+  });
+}
+
+function updateStats() {
+  document.getElementById('stat-correct').textContent = stats.correct;
+  document.getElementById('stat-wrong').textContent = stats.wrong;
+  var t = stats.correct + stats.wrong;
+  document.getElementById('stat-accuracy').textContent = t > 0 ? Math.round((stats.correct / t) * 100) + '%' : '—';
+  document.getElementById('stat-streak').textContent = stats.streak;
+  document.getElementById('stat-best').textContent = stats.best;
+}
+
+// ═══════════════════════════════════════════
+// NOTE READING MODE
+// ═══════════════════════════════════════════
+function presentNote() {
+  acceptingInput = false;
+  var baseNote = pickNextNote();
+  currentKeySig = pickRandomKeySig();
+  // Apply key signature to get the actual note (with sharps/flats)
+  currentTarget = applyKeySig(baseNote, currentKeySig);
+  currentTargetMidi = noteToMidi(currentTarget);
+  attempts = 0;
+  isRevealing = false;
+  updateAttempts();
+  clearPianoHighlights();
+  document.getElementById('feedback-overlay').className = 'feedback-overlay';
+  document.getElementById('note-flash').classList.remove('show');
+  renderStaff(currentTarget, null, currentKeySig);
+  setMessage('Play this note!', '');
+  updateNotePool();
+  confirmedMidi = -1;
+  currentDetection = null;
+  setTimeout(function() { acceptingInput = true; }, 150);
+}
+
+function handleCorrectNote() {
+  acceptingInput = false;
+  stats.correct++;
+  stats.streak++;
+  if (stats.streak > stats.best) stats.best = stats.streak;
+
+  // Track stats by base note name (without octave considerations for keysig)
+  var statKey = gameMode === 'notes' ? currentTarget : currentKeySig.name;
+  if (!noteStats[statKey]) noteStats[statKey] = { attempts: 0, correct: 0 };
+  noteStats[statKey].correct++;
+  noteStats[statKey].attempts++;
+  updateStats();
+
+  if (gameMode === 'notes') {
+    renderStaff(currentTarget, '#34d399', currentKeySig);
+    highlightPianoKey(currentTargetMidi, 'correct');
+    flashNoteName(noteDisplayLetter(currentTarget));
+    setMessage('Correct! ' + noteDisplayLetter(currentTarget), 'correct');
+    checkLevelUp();
+  } else {
+    renderKeySigOnly(currentKeySig, '#34d399');
+    highlightAllOctaves(currentKeySig.root, 'correct');
+    flashNoteName(currentKeySig.label + ' major');
+    setMessage('Correct! ' + currentKeySig.label + ' major', 'correct');
+    checkKeySigLevelUp();
+    updateKeySigPool();
+  }
+  document.getElementById('feedback-overlay').className = 'feedback-overlay correct';
+
+  setTimeout(function() {
+    if (!isSessionActive) return;
+    if (gameMode === 'notes') presentNote();
+    else presentKeySig();
+  }, 400);
+}
+
+function handleWrongAnswer(playedMidi) {
+  acceptingInput = false;
+  attempts++;
+  stats.wrong++;
+  stats.streak = 0;
+
+  var statKey = gameMode === 'notes' ? currentTarget : currentKeySig.name;
+  if (!noteStats[statKey]) noteStats[statKey] = { attempts: 0, correct: 0 };
+  noteStats[statKey].attempts++;
+  updateStats();
+  updateAttempts();
+  if (gameMode === 'keysig') updateKeySigPool();
+
+  clearPianoHighlights();
+  highlightPianoKey(playedMidi, 'wrong');
+  document.getElementById('feedback-overlay').className = 'feedback-overlay wrong';
+
+  if (gameMode === 'notes') {
+    var wrongName = midiToNoteName(playedMidi);
+    renderStaffWithWrong(currentTarget, wrongName, currentKeySig);
+  }
+
+  if (attempts >= maxAttempts) {
+    // Reveal
+    isRevealing = true;
+    document.getElementById('feedback-overlay').className = 'feedback-overlay reveal';
+    clearPianoHighlights();
+    if (gameMode === 'notes') {
+      highlightPianoKey(currentTargetMidi, 'reveal');
+      renderStaff(currentTarget, '#fbbf24', currentKeySig);
+      flashNoteName(noteDisplayLetter(currentTarget));
+      setMessage('This is ' + noteDisplayLetter(currentTarget) + ' — play it to continue', 'reveal');
+    } else {
+      highlightAllOctaves(currentKeySig.root, 'reveal');
+      renderKeySigOnly(currentKeySig, '#fbbf24');
+      flashNoteName(currentKeySig.label + ' major');
+      setMessage('This is ' + currentKeySig.label + ' major — play it to continue', 'reveal');
+    }
+    setTimeout(function() { acceptingInput = true; confirmedMidi = -1; currentDetection = null; }, 400);
+  } else {
+    var rem = maxAttempts - attempts;
+    setMessage('Not quite! ' + rem + ' attempt' + (rem > 1 ? 's' : '') + ' left', 'wrong');
+    setTimeout(function() {
+      if (!isRevealing && isSessionActive) {
+        document.getElementById('feedback-overlay').className = 'feedback-overlay';
+        clearPianoHighlights();
+        if (gameMode === 'notes') renderStaff(currentTarget, null, currentKeySig);
+        else renderKeySigOnly(currentKeySig);
+        acceptingInput = true;
+        confirmedMidi = -1;
+        currentDetection = null;
+      }
+    }, 700);
+  }
+}
+
+// ═══════════════════════════════════════════
+// KEY SIGNATURE QUIZ MODE
+// ═══════════════════════════════════════════
+function presentKeySig() {
+  acceptingInput = false;
+  var lv = KEY_SIG_LEVELS[keySigLevel];
+  var keyNames = lv.keys;
+
+  // Weighted pick: weak keys 3x, learned 1x
+  var weighted = [];
+  keyNames.forEach(function(kName) {
+    var s = noteStats[kName];
+    var isWeak = !s || s.correct < lv.promote || (s.correct / Math.max(1, s.attempts)) < 0.8;
+    for (var w = 0; w < (isWeak ? 3 : 1); w++) weighted.push(kName);
+  });
+  var choices = weighted.filter(function(kName) { return !currentKeySig || kName !== currentKeySig.name; });
+  if (choices.length === 0) choices = weighted;
+  var picked = choices[Math.floor(Math.random() * choices.length)];
+  currentKeySig = ALL_KEYS.find(function(k) { return k.name === picked; });
+
+  currentTargetMidi = currentKeySig.root; // pitch class (0-11)
+  currentTarget = currentKeySig.name;
+  attempts = 0;
+  isRevealing = false;
+  updateAttempts();
+  clearPianoHighlights();
+  document.getElementById('feedback-overlay').className = 'feedback-overlay';
+  document.getElementById('note-flash').classList.remove('show');
+  renderKeySigOnly(currentKeySig);
+  setMessage('What key is this?', '');
+  updateKeySigPool();
+  confirmedMidi = -1;
+  currentDetection = null;
+  setTimeout(function() { acceptingInput = true; }, 150);
+}
+
+// ═══════════════════════════════════════════
+// UNIFIED INPUT HANDLER
+// ═══════════════════════════════════════════
+function handleDetectedMidi(midi) {
+  if (!isSessionActive || !acceptingInput || currentTargetMidi < 0) return;
+
+  var isCorrect = false;
+  if (gameMode === 'notes') {
+    isCorrect = (midi === currentTargetMidi);
+  } else {
+    // Key sig mode: any octave of the root counts
+    isCorrect = ((midi % 12) === currentTargetMidi);
+  }
+
+  if (isCorrect) {
+    if (isRevealing) {
+      acceptingInput = false;
+      isRevealing = false;
+      setMessage('Good! Moving on...', 'correct');
+      document.getElementById('feedback-overlay').className = 'feedback-overlay correct';
+      clearPianoHighlights();
+      if (gameMode === 'notes') highlightPianoKey(midi, 'correct');
+      else highlightAllOctaves(currentKeySig.root, 'correct');
+      setTimeout(function() {
+        if (!isSessionActive) return;
+        if (gameMode === 'notes') presentNote();
+        else presentKeySig();
+      }, 250);
+    } else {
+      handleCorrectNote();
+    }
+  } else if (!isRevealing) {
+    handleWrongAnswer(midi);
+  }
+}
+
+// ═══════════════════════════════════════════
+// PIANO CLICK INPUT
+// ═══════════════════════════════════════════
+function onPianoKeyClick(midi) {
+  if (!isSessionActive || !acceptingInput || currentTargetMidi < 0) return;
+  confirmedMidi = -1;
+  handleDetectedMidi(midi);
+}
+
+// ═══════════════════════════════════════════
+// AUDIO DETECTION
+// ═══════════════════════════════════════════
+function autoCorrelate(buf, sampleRate) {
+  var SIZE = buf.length, rms = 0, peak = 0;
+  for (var i = 0; i < SIZE; i++) { rms += buf[i]*buf[i]; var a=Math.abs(buf[i]); if(a>peak)peak=a; }
+  rms = Math.sqrt(rms / SIZE);
+  if (rms < NOISE_FLOOR) return { freq: -1, confidence: 0 };
+  var corr = new Float32Array(SIZE);
+  for (var lag=0; lag<SIZE; lag++) { var s=0; for(var ii=0;ii<SIZE-lag;ii++) s+=buf[ii]*buf[ii+lag]; corr[lag]=s; }
+  var c0=corr[0]; if(c0===0) return {freq:-1,confidence:0};
+  for (var j=0;j<SIZE;j++) corr[j]/=c0;
+  var foundDip=false, bestLag=-1, bestVal=0;
+  var minL=Math.floor(sampleRate/MAX_FREQ), maxL=Math.floor(sampleRate/MIN_FREQ);
+  for (var lag=minL; lag<Math.min(maxL,SIZE); lag++) {
+    if(!foundDip && corr[lag]<0.5) foundDip=true;
+    if(foundDip && corr[lag]>bestVal){bestVal=corr[lag];bestLag=lag;}
+    if(foundDip && bestVal>0.8 && corr[lag]<bestVal-0.1) break;
+  }
+  if(bestLag===-1||bestVal<0.5) return {freq:-1,confidence:bestVal};
+  var pa=corr[bestLag-1]||0, pb=corr[bestLag], pc=corr[bestLag+1]||0;
+  var shift=(pa-pc)/(2*(pa-2*pb+pc));
+  if(isNaN(shift)||Math.abs(shift)>1) shift=0;
+  var freq=sampleRate/(bestLag+shift);
+  if(freq<MIN_FREQ||freq>MAX_FREQ) return {freq:-1,confidence:0};
+  return {freq:freq,confidence:bestVal};
+}
+
+function freqToMidi(freq) { return Math.round(12*Math.log2(freq/440))+69; }
+
+function detectLoop() {
+  if (!isListening) return;
+  var buf = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  var r = autoCorrelate(buf, audioContext.sampleRate);
+  if (r.freq > 0 && r.confidence >= CONFIDENCE_THRESHOLD) {
+    var midi = freqToMidi(r.freq);
+    silenceFrames = 0;
+    if (currentDetection && currentDetection.midi === midi) currentDetection.frames++;
+    else currentDetection = { midi: midi, frames: 1 };
+    if (currentDetection.frames >= CONFIRM_FRAMES && confirmedMidi !== midi) {
+      confirmedMidi = midi;
+      handleDetectedMidi(midi);
+    }
+  } else {
+    silenceFrames++;
+    currentDetection = null;
+    if (silenceFrames >= RELEASE_FRAMES) confirmedMidi = -1;
+  }
+  animFrameId = requestAnimationFrame(detectLoop);
+}
+
+async function startListening() {
+  if (isListening) return;
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === 'suspended') await audioContext.resume();
+    source = audioContext.createMediaStreamSource(mediaStream);
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 8192;
+    analyser.smoothingTimeConstant = 0;
+    source.connect(analyser);
+    isListening = true;
+    confirmedMidi = -1; currentDetection = null; silenceFrames = 0;
+    detectLoop();
+  } catch (err) {
+    console.log('Mic error:', err.message);
+    isListening = false;
+  }
+}
+
+function stopListening() {
+  isListening = false;
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  if (mediaStream) mediaStream.getTracks().forEach(function(t) { t.stop(); });
+  if (audioContext) audioContext.close();
+}
+
+function checkMicSilent() {
+  if (!isListening || !isSessionActive) return;
+  var buf = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  var rms = 0;
+  for (var i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / buf.length);
+  if (rms < 0.0001) {
+    document.getElementById('mic-notice').style.display = '';
+    document.getElementById('mic-notice').textContent = '⚠ Mic detected but no audio signal — click piano keys instead';
+  }
+}
+
+// ═══════════════════════════════════════════
+// SESSION
+// ═══════════════════════════════════════════
+async function startSession() {
+  isSessionActive = true;
+  acceptingInput = false;
+  stats = { correct: 0, wrong: 0, streak: 0, best: 0 };
+  noteStats = {};
+  currentLevel = 0;
+  keySigLevel = 0;
+  updateStats();
+  if (gameMode === 'notes') updateLevelDisplay();
+  else updateKeySigLevelDisplay();
+
+  document.getElementById('start-btn').textContent = 'Restart';
+  document.getElementById('start-btn').onclick = function() {
+    stopListening();
+    isSessionActive = false;
+    acceptingInput = false;
+    setTimeout(startSession, 100);
+  };
+
+  setMessage('Starting microphone...', '');
+  await startListening();
+
+  if (isListening) {
+    setMessage('Listening...', '');
+    setTimeout(function() {
+      if (gameMode === 'notes') presentNote();
+      else presentKeySig();
+      setTimeout(checkMicSilent, 2000);
+    }, 500);
+  } else {
+    document.getElementById('mic-notice').style.display = '';
+    setMessage('No mic — click the piano keys to play!', 'reveal');
+    setTimeout(function() {
+      if (gameMode === 'notes') presentNote();
+      else presentKeySig();
+    }, 300);
+  }
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+// Note reading defaults: C only selected
+ALL_KEYS.forEach(function(k) { selectedKeys[k.name] = false; });
+selectedKeys['C'] = true;
+
+buildKeySigSelector();
+updateLevelDisplay();
+// Key sig selector visible by default (notes mode)
+document.getElementById('keysig-selector').style.display = '';
+try { renderStaff(null, null, null); } catch(e) {}
+</script>
+</body>
+</html>
